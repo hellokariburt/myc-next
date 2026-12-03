@@ -6,6 +6,7 @@ import {
   REPORT_DETAILS_MAX,
   type ReportReason,
 } from '@/lib/constants/reportReasons';
+import { logWriteFallback } from '@/lib/utils/writeFallback';
 
 /**
  * Anonymous write endpoint for card reports ("incorrect pricing", "no longer
@@ -70,23 +71,37 @@ export async function POST(request: NextRequest) {
     // while a double-clicking human sees no error. For id-less snapshot cards
     // (mic_id null) we key on mic_name instead, so reports for two different
     // such mics don't collide into one.
-    const duplicate = await prisma.mic_reports.findFirst({
-      where: {
+    try {
+      const duplicate = await prisma.mic_reports.findFirst({
+        where: {
+          reason,
+          created_at: { gte: new Date(Date.now() - 60 * 60 * 1000) },
+          ...(micId !== null ? { mic_id: micId } : { mic_id: null, mic_name: micName }),
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        return NextResponse.json({ success: true, duplicate: true });
+      }
+
+      await prisma.mic_reports.create({
+        data: { mic_id: micId, mic_name: micName, reason, details },
+      });
+
+      return NextResponse.json({ success: true });
+    } catch (dbError) {
+      // Neon unavailable (quota lockout / outage). Don't 500 at the user — that
+      // is what drove hosts to email instead. Capture the report to logs for
+      // replay and acknowledge receipt.
+      logWriteFallback('report-mic', {
+        mic_id: micId !== null ? micId.toString() : null,
+        mic_name: micName,
         reason,
-        created_at: { gte: new Date(Date.now() - 60 * 60 * 1000) },
-        ...(micId !== null ? { mic_id: micId } : { mic_id: null, mic_name: micName }),
-      },
-      select: { id: true },
-    });
-    if (duplicate) {
-      return NextResponse.json({ success: true, duplicate: true });
+        details,
+      });
+      console.error('report-mic DB write failed:', dbError);
+      return NextResponse.json({ success: true, degraded: true });
     }
-
-    await prisma.mic_reports.create({
-      data: { mic_id: micId, mic_name: micName, reason, details },
-    });
-
-    return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to submit report:', error);
     return NextResponse.json({ error: 'Failed to submit report' }, { status: 500 });

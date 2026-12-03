@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { ALL_BOROUGHS, ALL_DAYS } from '@/lib/types/api';
+import { logWriteFallback } from '@/lib/utils/writeFallback';
 
 /**
  * The only write endpoint in the app, open to anonymous users.
@@ -102,45 +103,53 @@ export async function POST(request: NextRequest) {
     // Cheap flood suppression: an identical listing submitted in the last day is
     // treated as already received. Reports success so a double-clicking human
     // sees no error, while a replay loop stops adding rows.
-    const duplicate = await prisma.mic_submissions.findFirst({
-      where: {
-        name: values.name,
-        venue: values.venue,
-        day: values.day,
-        created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-      },
-      select: { id: true },
-    });
-    if (duplicate) {
-      return NextResponse.json({ success: true, duplicate: true });
+    try {
+      const duplicate = await prisma.mic_submissions.findFirst({
+        where: {
+          name: values.name,
+          venue: values.venue,
+          day: values.day,
+          created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        return NextResponse.json({ success: true, duplicate: true });
+      }
+
+      await prisma.mic_submissions.create({
+        data: {
+          submission_type: submissionType,
+          name: values.name,
+          borough: values.borough,
+          day: values.day,
+          start_time: values.start_time,
+          end_time: values.end_time,
+          venue: values.venue,
+          street_address: values.street_address || '',
+          neighborhood: values.neighborhood,
+          cost: values.cost || '',
+          venue_type: values.venue_type,
+          stage_time: values.stage_time,
+          signup_info: values.signup_info,
+          host_name: values.host_name,
+          host_instagram: values.host_instagram,
+          instagram: values.instagram,
+          website: values.website,
+          notes: values.notes,
+          schedule: values.schedule,
+          submitter_email: values.submitter_email,
+        },
+      });
+
+      return NextResponse.json({ success: true });
+    } catch (dbError) {
+      // Neon unavailable (quota lockout / outage). Don't 500 at the submitter;
+      // capture the submission to logs for replay and acknowledge receipt.
+      logWriteFallback('submit-mic', values);
+      console.error('submit-mic DB write failed:', dbError);
+      return NextResponse.json({ success: true, degraded: true });
     }
-
-    await prisma.mic_submissions.create({
-      data: {
-        submission_type: submissionType,
-        name: values.name,
-        borough: values.borough,
-        day: values.day,
-        start_time: values.start_time,
-        end_time: values.end_time,
-        venue: values.venue,
-        street_address: values.street_address || '',
-        neighborhood: values.neighborhood,
-        cost: values.cost || '',
-        venue_type: values.venue_type,
-        stage_time: values.stage_time,
-        signup_info: values.signup_info,
-        host_name: values.host_name,
-        host_instagram: values.host_instagram,
-        instagram: values.instagram,
-        website: values.website,
-        notes: values.notes,
-        schedule: values.schedule,
-        submitter_email: values.submitter_email,
-      },
-    });
-
-    return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to submit mic:', error);
     return NextResponse.json({ error: 'Failed to submit mic' }, { status: 500 });
