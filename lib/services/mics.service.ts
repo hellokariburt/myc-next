@@ -445,24 +445,15 @@ const getMic = async (id: bigint) => {
 };
 
 // Every current mic reduced to the fields buildMicSlug needs, for legacy-URL
-// recovery. Cheap (~a few hundred rows, no relations beyond venue/neighborhood)
-// and only hit on a 404, so no caching layer is warranted.
+// recovery. Served from the in-memory snapshot, NOT Neon: this runs on every
+// 404, and Google holds a large backlog of stale old-ID /mics URLs that now
+// 404 (see resolveLegacyMicPath), so a Neon query here was waking the compute
+// on every crawler miss — a dominant driver of CU-hours. The snapshot carries
+// exactly the fields buildMicSlug needs and is refreshed on each deploy, which
+// is plenty for slug matching. Kept async so callers (and the DB-recovery shape
+// below) don't change.
 const listMicUrlSources = async (): Promise<MicUrlSource[]> => {
-  try {
-    return await prisma.mics.findMany({
-      where: { active: true },
-      select: {
-        id: true,
-        name: true,
-        borough: true,
-        day: true,
-        mic_address: { select: { venue: true, neighborhood: true } },
-      },
-    });
-  } catch {
-    // DB unavailable (e.g. Neon compute-quota lockout) — recover from the snapshot.
-    return allMics().filter((m) => m.id);
-  }
+  return allMics().filter((m) => m.id);
 };
 
 /**
