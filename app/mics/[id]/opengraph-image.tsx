@@ -15,6 +15,7 @@ const boroughColors: Record<string, string> = {
   queens: '#EA580C',
   bronx: '#E11D48',
   'staten-island': '#0D9488',
+  'jersey-city': '#4F46E5',
 };
 
 function formatTime(timeStr: string): string {

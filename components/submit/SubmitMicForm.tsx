@@ -11,6 +11,7 @@ const boroughs = [
   { value: 'queens', label: 'Queens' },
   { value: 'bronx', label: 'Bronx' },
   { value: 'staten-island', label: 'Staten Island' },
+  { value: 'jersey-city', label: 'Jersey City' },
 ];
 
 const days = [

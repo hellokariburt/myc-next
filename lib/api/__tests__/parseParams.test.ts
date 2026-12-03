@@ -21,7 +21,14 @@ describe('parseParams', () => {
 
   it('expands borough=all to all boroughs', () => {
     const result = parseParams(params({ borough: 'all' })) as MicQueryParams;
-    expect(result.borough).toEqual(['manhattan', 'queens', 'staten-island', 'bronx', 'brooklyn']);
+    expect(result.borough).toEqual([
+      'manhattan',
+      'queens',
+      'staten-island',
+      'bronx',
+      'brooklyn',
+      'jersey-city',
+    ]);
   });
 
   it('expands day=all to all days', () => {

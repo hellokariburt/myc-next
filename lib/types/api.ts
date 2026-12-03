@@ -1,4 +1,11 @@
-export const ALL_BOROUGHS = ['manhattan', 'queens', 'staten-island', 'bronx', 'brooklyn'] as const;
+export const ALL_BOROUGHS = [
+  'manhattan',
+  'queens',
+  'staten-island',
+  'bronx',
+  'brooklyn',
+  'jersey-city',
+] as const;
 
 export const ALL_DAYS = [
   'sunday',

@@ -9,6 +9,7 @@ const boroughColors: Record<string, string> = {
   queens: 'text-orange-700',
   bronx: 'text-rose-700',
   'staten-island': 'text-teal-700',
+  'jersey-city': 'text-indigo-700',
 };
 
 const boroughBorderColors: Record<string, string> = {
@@ -17,6 +18,7 @@ const boroughBorderColors: Record<string, string> = {
   queens: 'border-l-orange-500',
   bronx: 'border-l-rose-500',
   'staten-island': 'border-l-teal-500',
+  'jersey-city': 'border-l-indigo-500',
 };
 
 const boroughAccentBar: Record<string, string> = {
@@ -25,6 +27,7 @@ const boroughAccentBar: Record<string, string> = {
   queens: 'bg-orange-500',
   bronx: 'bg-rose-500',
   'staten-island': 'bg-teal-500',
+  'jersey-city': 'bg-indigo-500',
 };
 
 const boroughEyebrow: Record<string, string> = {
@@ -33,6 +36,7 @@ const boroughEyebrow: Record<string, string> = {
   queens: 'text-orange-700',
   bronx: 'text-rose-700',
   'staten-island': 'text-teal-700',
+  'jersey-city': 'text-indigo-700',
 };
 
 const boroughBadgeClasses: Record<string, string> = {
@@ -41,6 +45,7 @@ const boroughBadgeClasses: Record<string, string> = {
   queens: 'bg-orange-50 text-orange-700 ring-1 ring-orange-200',
   bronx: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
   'staten-island': 'bg-teal-50 text-teal-700 ring-1 ring-teal-200',
+  'jersey-city': 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200',
 };
 
 const boroughDisplayShort: Record<string, string> = {
@@ -49,6 +54,7 @@ const boroughDisplayShort: Record<string, string> = {
   queens: 'Queens',
   bronx: 'Bronx',
   'staten-island': 'Staten Island',
+  'jersey-city': 'Jersey City',
 };
 
 export function getBoroughColor(borough: string): string {
@@ -85,6 +91,7 @@ const boroughHex: Record<string, string> = {
   queens: '#f97316',
   bronx: '#f43f5e',
   'staten-island': '#14b8a6',
+  'jersey-city': '#6366f1',
 };
 
 export function getBoroughHex(borough: string): string {
@@ -98,6 +105,7 @@ const boroughSolid: Record<string, string> = {
   queens: 'bg-orange-600 border-orange-600 text-white',
   bronx: 'bg-rose-600 border-rose-600 text-white',
   'staten-island': 'bg-teal-600 border-teal-600 text-white',
+  'jersey-city': 'bg-indigo-600 border-indigo-600 text-white',
 };
 
 export function getBoroughSolid(borough: string): string {
@@ -111,6 +119,7 @@ const boroughBanner: Record<string, string> = {
   queens: 'bg-gradient-to-br from-orange-500 to-orange-700',
   bronx: 'bg-gradient-to-br from-rose-500 to-rose-700',
   'staten-island': 'bg-gradient-to-br from-teal-500 to-teal-700',
+  'jersey-city': 'bg-gradient-to-br from-indigo-500 to-indigo-700',
 };
 
 export function getBoroughBanner(borough: string): string {
