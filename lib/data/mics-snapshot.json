@@ -1477,7 +1477,7 @@
   },
   {
     "id": "1229",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "monday",
     "start_time": "18:00:00",
@@ -2125,7 +2125,7 @@
   },
   {
     "id": "1247",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "monday",
     "start_time": "19:00:00",
@@ -2413,7 +2413,7 @@
   },
   {
     "id": "1255",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "monday",
     "start_time": "20:00:00",
@@ -2809,7 +2809,7 @@
   },
   {
     "id": "1266",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "tuesday",
     "start_time": "17:00:00",
@@ -3097,7 +3097,7 @@
   },
   {
     "id": "1274",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "tuesday",
     "start_time": "18:00:00",
@@ -5401,7 +5401,7 @@
   },
   {
     "id": "1338",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "wednesday",
     "start_time": "18:00:00",
@@ -5761,7 +5761,7 @@
   },
   {
     "id": "1348",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "wednesday",
     "start_time": "19:00:00",
@@ -5977,7 +5977,7 @@
   },
   {
     "id": "1354",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "wednesday",
     "start_time": "20:00:00",
@@ -6301,7 +6301,7 @@
   },
   {
     "id": "1363",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "thursday",
     "start_time": "16:00:00",
@@ -6445,7 +6445,7 @@
   },
   {
     "id": "1367",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "thursday",
     "start_time": "17:00:00",
@@ -7057,7 +7057,7 @@
   },
   {
     "id": "1384",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "thursday",
     "start_time": "18:00:00",
@@ -7921,7 +7921,7 @@
   },
   {
     "id": "1408",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "friday",
     "start_time": "15:00:00",
@@ -8029,7 +8029,7 @@
   },
   {
     "id": "1411",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "friday",
     "start_time": "16:00:00",
@@ -8173,7 +8173,7 @@
   },
   {
     "id": "1415",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "friday",
     "start_time": "17:00:00",
@@ -9037,7 +9037,7 @@
   },
   {
     "id": "1439",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "saturday",
     "start_time": "14:00:00",
@@ -9109,7 +9109,7 @@
   },
   {
     "id": "1441",
-    "active": true,
+    "active": false,
     "name": "Flow State Mic",
     "day": "saturday",
     "start_time": "15:00:00",
@@ -13681,7 +13681,7 @@
   },
   {
     "id": "1568",
-    "active": true,
+    "active": false,
     "name": "Sesh Mic",
     "day": "wednesday",
     "start_time": "17:00:00",
