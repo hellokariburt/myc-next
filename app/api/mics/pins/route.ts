@@ -8,8 +8,8 @@ export const dynamic = 'force-dynamic';
  * Map pins for the `/mics` finder: the full *filtered* result set (capped at
  * MAP_PIN_CAP), independent of the list's pagination so the map plots every
  * matching mic, not just the current page. Any offset/limit in the query is
- * ignored — getMicPinsCached normalizes them — so all pages of a filter combo
- * share one cached pins payload.
+ * ignored. Filtering runs against the shared cached catalog, so new filter
+ * combinations do not trigger additional database reads.
  */
 export async function GET(request: NextRequest) {
   try {

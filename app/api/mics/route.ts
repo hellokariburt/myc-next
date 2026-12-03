@@ -10,9 +10,8 @@ export async function GET(request: NextRequest) {
     if (typeof params === 'string') {
       return NextResponse.json({ error: params }, { status: 400 });
     }
-    // Reads through the mic data cache (see getMicsResponseCached): a given
-    // filter combo hits Neon at most once per revalidate window, on top of the
-    // CDN header below. Payload is already serialized (BigInt ids -> numbers).
+    // All filter combinations read the same cached mic catalog. The CDN also
+    // caches this filtered response. IDs and dates are already serialized.
     const payload = await getMicsResponseCached(params);
     return NextResponse.json(payload, {
       headers: {

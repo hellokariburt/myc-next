@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
-import prisma from '@/lib/prisma';
+import { getMicCatalog } from '@/lib/services/micCatalog';
+import { getClubs } from '@/lib/services/clubs.service';
 import { buildMicUrl } from '@/lib/utils/micUrl';
 import { allMics } from '@/lib/data/micsSnapshot';
 import clubsSeed from '@/prisma/clubs-seed-data.json';
@@ -18,27 +19,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let clubPages: MetadataRoute.Sitemap;
 
   try {
-    const mics = await prisma.mics.findMany({
-      where: { active: true },
-      select: {
-        id: true,
-        name: true,
-        borough: true,
-        day: true,
-        mic_address: { select: { venue: true, neighborhood: true } },
-      },
-      orderBy: { id: 'asc' },
-    });
+    const mics = (await getMicCatalog()).filter((m) => m.active);
     micPages = mics.map((mic) => ({
       url: buildMicUrl(mic),
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     }));
 
-    const clubs = await prisma.clubs.findMany({
-      where: { NOT: { confirmed: { startsWith: 'Stale' } } },
-      select: { name: true },
-    });
+    const clubs = await getClubs();
     clubPages = clubs.map((c) => ({
       url: clubUrl(c.name),
       changeFrequency: 'monthly' as const,

@@ -1,48 +1,45 @@
+import { revalidateTag } from 'next/cache';
 import {
   getMics,
   getMic,
   getBoroughCounts,
   getMicsResponseCached,
-  getBoroughCountsCached,
+  getMicPinsCached,
 } from '../mics.service';
+import { MICS_CACHE_TAG } from '../micCatalog';
 import prisma from '../../prisma';
-import { allMics } from '../../data/micsSnapshot';
-import { MicListItem } from '../../types/mic';
+import { allMics, snapshotMicById } from '../../data/micsSnapshot';
+import { MicDetail } from '../../types/mic';
 
-// unstable_cache is a passthrough in tests: run the callback directly so these
-// tests exercise our serialization + fallback logic, not Next's cache store.
-jest.mock('next/cache', () => ({
-  __esModule: true,
-  unstable_cache:
-    (fn: (...args: unknown[]) => unknown) =>
-    (...args: unknown[]) =>
-      fn(...args),
-}));
-
-// getMics/getBoroughCounts read the DB first and fall back to the committed
-// snapshot on any DB error; getMic does the same. The snapshot is the fallback,
-// not the primary path — tests cover both.
+// Model persistent cache entries and tag invalidation. This verifies that new
+// public URLs share a DB read, rather than testing Next's cache implementation.
+jest.mock('next/cache', () => {
+  const entries = new Map<string, unknown>();
+  return {
+    unstable_cache: (fn: () => Promise<unknown>, keys: string[]) => async () => {
+      const key = JSON.stringify(keys);
+      if (entries.has(key)) return entries.get(key);
+      const value = await fn();
+      entries.set(key, value);
+      return value;
+    },
+    revalidateTag: jest.fn(() => entries.clear()),
+  };
+});
 jest.mock('../../prisma', () => ({
   __esModule: true,
-  default: {
-    mics: {
-      findUnique: jest.fn(),
-      findMany: jest.fn(),
-      groupBy: jest.fn(),
-    },
-  },
+  default: { mics: { findMany: jest.fn() } },
 }));
-
 jest.mock('../../data/micsSnapshot', () => ({
-  __esModule: true,
   allMics: jest.fn(),
-  micCount: 0,
+  snapshotMicById: jest.fn(),
 }));
 
-const mockPrisma = prisma as jest.Mocked<typeof prisma>;
+const findMany = prisma.mics.findMany as jest.Mock;
 const mockAllMics = allMics as jest.MockedFunction<typeof allMics>;
+const mockSnapshotMic = snapshotMicById as jest.MockedFunction<typeof snapshotMicById>;
 
-const makeItem = (o: Partial<MicListItem> = {}): MicListItem => ({
+const makeItem = (o: Partial<MicDetail> = {}): MicDetail => ({
   id: 36,
   active: true,
   borough: 'manhattan',
@@ -61,16 +58,19 @@ const makeItem = (o: Partial<MicListItem> = {}): MicListItem => ({
     venue: 'Test Venue',
     street_name: '123 Main St',
     unit_number: 0,
-    latitude: null,
-    longitude: null,
+    latitude: '40.7',
+    longitude: '-73.9',
     neighborhood: 'SoHo',
   },
   mic_cost: { cost_amount: 'Free' },
   mic_occurrence: null,
+  phone_number: null,
+  notes: null,
+  signup_instructions: { instructions: 'Sign up at the door' },
+  host_mics: [],
   ...o,
 });
-
-const DEFAULT_PARAMS = {
+const params = {
   q: '',
   day: [] as string[],
   borough: [] as string[],
@@ -80,250 +80,97 @@ const DEFAULT_PARAMS = {
   cost: 'false',
 };
 
-describe('getMics (DB primary)', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('returns DB rows with coordinates when the DB is up', async () => {
-    const key = { id: BigInt(7), day: 'sunday', start_time: new Date('1970-01-01T14:00:00.000Z') };
-    const row = {
-      id: BigInt(7),
-      name: 'Live Mic',
-      day: 'sunday',
-      start_time: new Date('1970-01-01T14:00:00.000Z'),
-      mic_address: { venue: 'Live Venue', latitude: 40.7, longitude: -73.9 },
-      mic_cost: null,
-      mic_occurrence: null,
-    };
-    // keys query first, then the hydrate-by-id query.
-    (mockPrisma.mics.findMany as jest.Mock)
-      .mockResolvedValueOnce([key])
-      .mockResolvedValueOnce([row]);
-
-    const result = await getMics({ ...DEFAULT_PARAMS });
-
-    expect(result.count).toBe(1);
-    expect(result.mics[0].mic_address).toMatchObject({ latitude: 40.7, longitude: -73.9 });
-    expect(mockAllMics).not.toHaveBeenCalled();
-  });
-
-  it('falls back to the snapshot when the DB throws', async () => {
-    (mockPrisma.mics.findMany as jest.Mock).mockRejectedValue(new Error('compute suspended'));
-    mockAllMics.mockReturnValue([makeItem({ id: 1 }), makeItem({ id: 2 })]);
-
-    const result = await getMics({ ...DEFAULT_PARAMS });
-
-    expect(result.count).toBe(2);
-    expect(mockAllMics).toHaveBeenCalled();
-  });
+beforeEach(() => {
+  revalidateTag(MICS_CACHE_TAG);
+  jest.clearAllMocks();
+  findMany.mockReset();
+  mockAllMics.mockReset();
+  mockSnapshotMic.mockReset();
 });
 
-describe('getMicsResponseCached', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+afterEach(() => jest.useRealTimers());
 
-  it('returns a cache-safe envelope with numeric ids when the DB is up', async () => {
-    const key = { id: BigInt(7), day: 'sunday', start_time: new Date('1970-01-01T14:00:00.000Z') };
-    const row = {
-      id: BigInt(7),
-      name: 'Live Mic',
-      day: 'sunday',
-      start_time: new Date('1970-01-01T14:00:00.000Z'),
-      mic_address: { venue: 'Live Venue', latitude: 40.7, longitude: -73.9 },
-      mic_cost: null,
-      mic_occurrence: null,
-    };
-    (mockPrisma.mics.findMany as jest.Mock)
-      .mockResolvedValueOnce([key])
-      .mockResolvedValueOnce([row]);
+it('shares one DB read across search terms, pages, pins, counts and missing IDs', async () => {
+  const row = makeItem({ id: 7 });
+  findMany.mockResolvedValue([{ ...row, id: BigInt(7), start_time: new Date(row.start_time!) }]);
 
-    const res = await getMicsResponseCached({ ...DEFAULT_PARAMS });
-
-    expect(res).toMatchObject({ totalMics: 1, offset: 0, limit: 10 });
-    // BigInt must be serialized to a number so the value is safe to store in
-    // Next's data cache (JSON can't hold a BigInt).
-    expect(res.mics[0].id).toBe(7);
-    expect(typeof res.mics[0].id).toBe('number');
-    expect(mockAllMics).not.toHaveBeenCalled();
-  });
-
-  it('serves the snapshot (uncached) when the DB throws', async () => {
-    (mockPrisma.mics.findMany as jest.Mock).mockRejectedValue(new Error('compute suspended'));
-    mockAllMics.mockReturnValue([makeItem({ id: 1 }), makeItem({ id: 2 })]);
-
-    const res = await getMicsResponseCached({ ...DEFAULT_PARAMS });
-
-    expect(res.totalMics).toBe(2);
-    expect(mockAllMics).toHaveBeenCalled();
-  });
+  const result = await getMicsResponseCached(params);
+  expect(result.mics[0]).toMatchObject({ id: 7, start_time: row.start_time });
+  await getMicsResponseCached({ ...params, q: 'SoHo' });
+  await getMicsResponseCached({ ...params, offset: 10 });
+  const pins = await getMicPinsCached({ ...params, offset: 10 });
+  expect(pins.mics[0].mic_address).toMatchObject({ latitude: '40.7', longitude: '-73.9' });
+  expect(await getBoroughCounts()).toMatchObject({ manhattan: 1, brooklyn: 0 });
+  expect(await getMic(BigInt(7))).toMatchObject({ signup_instructions: row.signup_instructions });
+  expect(await getMic(BigInt(999999))).toBeNull();
+  expect(findMany).toHaveBeenCalledTimes(1);
+  expect(mockAllMics).not.toHaveBeenCalled();
 });
 
-describe('getBoroughCountsCached', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('counts from the DB when it is up', async () => {
-    (mockPrisma.mics.groupBy as jest.Mock).mockResolvedValue([
-      { borough: 'manhattan', _count: { _all: 5 } },
-      { borough: 'brooklyn', _count: { _all: 3 } },
-    ]);
-
-    const counts = await getBoroughCountsCached();
-
-    expect(counts.manhattan).toBe(5);
-    expect(counts.brooklyn).toBe(3);
-    expect(mockAllMics).not.toHaveBeenCalled();
-  });
-
-  it('falls back to snapshot counts when the DB throws', async () => {
-    (mockPrisma.mics.groupBy as jest.Mock).mockRejectedValue(new Error('compute suspended'));
-    mockAllMics.mockReturnValue([
-      makeItem({ id: 1, borough: 'queens' }),
-      makeItem({ id: 2, borough: 'queens' }),
-    ]);
-
-    const counts = await getBoroughCountsCached();
-
-    expect(counts.queens).toBe(2);
-    expect(mockAllMics).toHaveBeenCalled();
-  });
+it('refreshes the shared catalog after an admin/cron tag invalidation', async () => {
+  findMany.mockResolvedValue([makeItem({ id: 1 })]);
+  expect((await getMics(params)).count).toBe(1);
+  findMany.mockResolvedValue([makeItem({ id: 1 }), makeItem({ id: 2 })]);
+  expect((await getMics(params)).count).toBe(1);
+  revalidateTag(MICS_CACHE_TAG);
+  expect((await getMics(params)).count).toBe(2);
+  expect(findMany).toHaveBeenCalledTimes(2);
 });
 
-describe('getBoroughCounts', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+it('filters free, borough, day, time and search together before pagination', async () => {
+  findMany.mockResolvedValue([
+    makeItem({ id: 1, day: 'monday' }),
+    makeItem({ id: 2, day: 'monday', mic_cost: { cost_amount: '$5' } }),
+    makeItem({ id: 3, day: 'tuesday' }),
+    makeItem({ id: 4, day: 'monday', borough: 'brooklyn' }),
+    makeItem({ id: 5, day: 'monday', start_time: null }),
+    makeItem({ id: 6, day: 'monday', active: false }),
+    makeItem({ id: 7, day: 'monday', mic_cost: null }),
+  ]);
+  const result = await getMics({
+    ...params,
+    day: ['monday'],
+    borough: ['manhattan'],
+    cost: 'true',
+    q: 'soho',
+    start_time: '13:00:00',
+    offset: 1,
+    limit: 1,
   });
-
-  it('counts from the DB when it is up', async () => {
-    (mockPrisma.mics.groupBy as jest.Mock).mockResolvedValue([
-      { borough: 'manhattan', _count: { _all: 12 } },
-      { borough: 'brooklyn', _count: { _all: 8 } },
-    ]);
-
-    const counts = await getBoroughCounts();
-
-    expect(counts.manhattan).toBe(12);
-    expect(counts.brooklyn).toBe(8);
-    expect(mockAllMics).not.toHaveBeenCalled();
-  });
-
-  it('falls back to snapshot counts when the DB throws', async () => {
-    (mockPrisma.mics.groupBy as jest.Mock).mockRejectedValue(new Error('compute suspended'));
-    mockAllMics.mockReturnValue([
-      makeItem({ id: 1, borough: 'manhattan' }),
-      makeItem({ id: 2, borough: 'manhattan' }),
-      makeItem({ id: 3, borough: 'brooklyn' }),
-    ]);
-
-    const counts = await getBoroughCounts();
-
-    expect(counts.manhattan).toBe(2);
-    expect(counts.brooklyn).toBe(1);
-  });
+  expect(result.count).toBe(2);
+  expect(result.mics.map((m) => m.id)).toEqual([7]);
+  expect(result.mics[0]).toHaveProperty('venue_image');
+  expect(await getBoroughCounts()).toMatchObject({ manhattan: 5, brooklyn: 1 });
 });
 
-// The snapshot filtering/sorting path, exercised by forcing the DB to fail.
-describe('getMics (snapshot fallback filtering)', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    (mockPrisma.mics.findMany as jest.Mock).mockRejectedValue(new Error('compute suspended'));
-  });
-
-  it('returns all mics with default params', async () => {
-    mockAllMics.mockReturnValue([makeItem({ id: 1 }), makeItem({ id: 2 })]);
-
-    const result = await getMics({ ...DEFAULT_PARAMS });
-
-    expect(result.count).toBe(2);
-    expect(result.mics).toHaveLength(2);
-    expect(result.mics[0]).toHaveProperty('venue_image');
-  });
-
-  it('filters by specific borough and day', async () => {
-    mockAllMics.mockReturnValue([
-      makeItem({ id: 1, borough: 'manhattan', day: 'sunday' }),
-      makeItem({ id: 2, borough: 'brooklyn', day: 'monday' }),
-      makeItem({ id: 3, borough: 'brooklyn', day: 'tuesday' }),
-    ]);
-
-    const result = await getMics({ ...DEFAULT_PARAMS, day: ['monday'], borough: ['brooklyn'] });
-
-    expect(result.count).toBe(1);
-    expect(result.mics.map((m) => m.id)).toEqual([2]);
-  });
-
-  it('applies the free filter when cost is true', async () => {
-    mockAllMics.mockReturnValue([
-      makeItem({ id: 1, mic_cost: { cost_amount: 'Free' } }),
-      makeItem({ id: 2, mic_cost: { cost_amount: '$5 cash' } }),
-      makeItem({ id: 3, mic_cost: null }),
-    ]);
-
-    const result = await getMics({ ...DEFAULT_PARAMS, cost: 'true' });
-
-    expect(result.count).toBe(2);
-    expect(result.mics.map((m) => m.id).sort()).toEqual([1, 3]);
-  });
-
-  it('matches q against name, venue and neighborhood', async () => {
-    mockAllMics.mockReturnValue([
-      makeItem({ id: 1, name: 'Grisly Pear Mic' }),
-      makeItem({
-        id: 2,
-        name: 'Other',
-        mic_address: { ...makeItem().mic_address!, venue: 'The Grisly Pear' },
-      }),
-      makeItem({
-        id: 3,
-        name: 'Nope',
-        mic_address: { ...makeItem().mic_address!, venue: 'Elsewhere', neighborhood: 'Harlem' },
-      }),
-    ]);
-
-    const result = await getMics({ ...DEFAULT_PARAMS, q: 'grisly' });
-
-    expect(result.mics.map((m) => m.id).sort()).toEqual([1, 2]);
-  });
-
-  it('respects offset and limit for pagination', async () => {
-    mockAllMics.mockReturnValue(
-      Array.from({ length: 25 }, (_, i) => makeItem({ id: i + 1, day: 'sunday' }))
-    );
-
-    const result = await getMics({ ...DEFAULT_PARAMS, limit: 5, offset: 15 });
-
-    expect(result.count).toBe(25);
-    expect(result.mics).toHaveLength(5);
-  });
+it('keeps inactive rows available for detail taken-down handling', async () => {
+  findMany.mockResolvedValue([makeItem({ id: 1, active: false })]);
+  expect((await getMics(params)).count).toBe(0);
+  expect(await getMic(BigInt(1))).toMatchObject({ active: false });
 });
 
-describe('getMic', () => {
-  const makeDbMic = () => ({
-    id: BigInt(36),
-    name: 'Test Mic',
-    mic_address: { venue: 'Test Venue' },
-  });
+it('changes today-first sorting at New York midnight without refetching the DB', async () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-12-04T04:59:00Z')); // Thursday in NYC
+  findMany.mockResolvedValue([
+    makeItem({ id: 1, day: 'thursday' }),
+    makeItem({ id: 2, day: 'friday' }),
+  ]);
+  expect((await getMics(params)).mics.map((m) => m.id)).toEqual([1, 2]);
+  jest.setSystemTime(new Date('2026-12-04T05:01:00Z'));
+  expect((await getMics(params)).mics.map((m) => m.id)).toEqual([2, 1]);
+  expect(findMany).toHaveBeenCalledTimes(1);
+});
 
-  it('fetches a single mic by id', async () => {
-    const mic = makeDbMic();
-    (mockPrisma.mics.findUnique as jest.Mock).mockResolvedValue(mic);
-
-    const result = await getMic(BigInt(36));
-
-    expect(result).toEqual({ ...mic, venue_image: null });
-    expect(mockPrisma.mics.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: BigInt(36) } })
-    );
-  });
-
-  it('returns null for a nonexistent mic', async () => {
-    (mockPrisma.mics.findUnique as jest.Mock).mockResolvedValue(null);
-
-    const result = await getMic(BigInt(999));
-
-    expect(result).toBeNull();
-  });
+it('serves snapshot listings, pins, counts and details during an outage, then recovers', async () => {
+  findMany.mockRejectedValue(new Error('Database unavailable'));
+  mockAllMics.mockReturnValue([makeItem({ id: 1 })]);
+  mockSnapshotMic.mockReturnValue(makeItem({ id: 1 }));
+  expect((await getMics(params)).count).toBe(1);
+  expect((await getMicPinsCached(params)).mics[0].mic_address?.latitude).toBe('40.7');
+  expect(await getBoroughCounts()).toMatchObject({ manhattan: 1 });
+  expect(await getMic(BigInt(1))).toMatchObject({ id: 1 });
+  // Failed reads and fallback rows must not poison the shared cache.
+  findMany.mockResolvedValue([makeItem({ id: 2 })]);
+  expect((await getMics(params)).mics[0].id).toBe(2);
 });

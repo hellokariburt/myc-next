@@ -1,5 +1,7 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
+import { unstable_cache } from 'next/cache';
+import { getMicCatalog, MICS_CACHE_TAG } from './micCatalog';
 import { showSlug } from './shows.service';
 import prisma from '../prisma';
 import clubsSeed from '../../prisma/clubs-seed-data.json';
@@ -57,11 +59,8 @@ export function venueMatchesClub(venue: string | null | undefined, clubName: str
 // All mics whose venue matches a club name (for club detail pages)
 export async function getMicsAtClub(clubName: string) {
   try {
-    const mics = await prisma.mics.findMany({
-      include: { mic_address: true, mic_cost: true, mic_occurrence: true },
-      orderBy: { id: 'asc' },
-    });
-    return mics.filter((m) => venueMatchesClub(m.mic_address?.venue, clubName));
+    const mics = await getMicCatalog();
+    return mics.filter((m) => m.active && venueMatchesClub(m.mic_address?.venue, clubName));
   } catch {
     // DB unavailable — match against the snapshot instead.
     return allMics().filter((m) => venueMatchesClub(m.mic_address?.venue, clubName));
@@ -118,28 +117,29 @@ export function clubArtDirectory(): { name: string; image: string }[] {
     .filter((c): c is { name: string; image: string } => Boolean(c.image));
 }
 
+const getClubRows = unstable_cache(
+  async () => {
+    const rows = await prisma.clubs.findMany({
+      where: { NOT: { confirmed: { startsWith: 'Stale' } } },
+      orderBy: [{ borough: 'asc' }, { name: 'asc' }],
+    });
+    // Prisma IDs are BigInts; cached values must be JSON-safe.
+    return rows.map((c) => ({ ...c, id: String(c.id) }));
+  },
+  ['public-clubs-v1'],
+  { revalidate: 86400, tags: [MICS_CACHE_TAG] }
+);
+
 export async function getClubs(): Promise<ClubListItem[]> {
-  let rows: Awaited<ReturnType<typeof prisma.clubs.findMany>>;
-  let micVenues: { venue: string | null; mics: { id: bigint }[] }[];
+  let rows: Awaited<ReturnType<typeof getClubRows>>;
+  let mics: Awaited<ReturnType<typeof getMicCatalog>>;
   try {
-    [rows, micVenues] = await Promise.all([
-      prisma.clubs.findMany({
-        where: { NOT: { confirmed: { startsWith: 'Stale' } } },
-        orderBy: [{ borough: 'asc' }, { name: 'asc' }],
-      }),
-      prisma.mic_address.findMany({
-        select: { venue: true, mics: { select: { id: true } } },
-      }),
-    ]);
+    [rows, mics] = await Promise.all([getClubRows(), getMicCatalog()]);
   } catch {
-    // DB unavailable — serve the seed-derived directory.
     return clubsFromSeed();
   }
-
   const countsFor = (name: string) => ({
-    micCount: micVenues
-      .filter((a) => venueMatchesClub(a.venue, name))
-      .reduce((n, a) => n + a.mics.length, 0),
+    micCount: mics.filter((m) => m.active && venueMatchesClub(m.mic_address?.venue, name)).length,
     showCount: 0, // shows section dormant
   });
 
