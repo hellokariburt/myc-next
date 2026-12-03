@@ -14,7 +14,7 @@ get the details that matter (sign-up, cost, host, exact time and location).
 - **Reports** — visitors can flag an incorrect or closed mic; reports are triaged in the admin dashboard.
 - **Admin dashboard** (`/admin`) — review submissions, resolve reports, token-gated and never indexed.
 - **Soft deletes** — mics can be taken down (e.g. a venue closes) via an `active` flag without deleting the row, so reports stay linked and old URLs still resolve.
-- **Resilient, cached reads** — the high-traffic `/mics` listing and `/api/mics` endpoint read through a tagged data cache, so repeat and crawler filter traffic doesn't re-hit the database; if the database is unavailable, listings and detail pages fall back to a committed snapshot so the site stays up.
+- **Resilient, cached reads** — listings, map pins, detail pages (including missing IDs), borough counts, club mic lists, and the sitemap share one tagged mic catalog cache. New search terms and pages filter that catalog without querying Postgres. If the database is unavailable, reads fall back to a committed snapshot.
 - **SEO** — dynamic sitemap, Open Graph images, and legacy-URL recovery (old `/mics/<id>` links redirect to their current canonical path).
 - **Bilingual** — English and Spanish via a lightweight in-repo i18n layer.
 
@@ -51,7 +51,15 @@ See `.env.example`. The essentials:
 | `POSTGRES_URL` | Prisma datasource (pooled connection) |
 | `POSTGRES_URL_NON_POOLING` | Direct connection, used for `prisma migrate` |
 | `ADMIN_TOKEN` | Secret that gates `/admin` (its hash authorizes the admin cookie) |
+| `CRON_SECRET` | Required in Vercel for the authenticated daily catalog refresh |
 | `NEXT_PUBLIC_GOAT_COUNTER` | _(optional)_ GoatCounter analytics endpoint |
+
+The public mic catalog and club directory cache successful database reads for
+24 hours. Admin approval invalidates the shared tag immediately; the daily
+`/api/cron/refresh-mics` job invalidates it for direct database edits. Set
+`CRON_SECRET` in Vercel before deploying so the job can authenticate. Missing or
+incorrect secrets return 401 without clearing caches; the 24-hour refresh still
+applies. The job invalidates data, and the next public request fetches it.
 
 ## Scripts
 
