@@ -13681,7 +13681,7 @@
   },
   {
     "id": "1568",
-    "active": true,
+    "active": false,
     "name": "Sesh Mic",
     "day": "wednesday",
     "start_time": "17:00:00",
