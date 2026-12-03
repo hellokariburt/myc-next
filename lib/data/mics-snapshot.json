@@ -17674,5 +17674,41 @@
     "notes": null,
     "confirmed": "Imported from comediq sheet 2026-11-26 (pending Neon sync)",
     "other_rules": null
+  },
+  {
+    "id": "900054",
+    "active": true,
+    "name": "The Laugh Tour",
+    "day": "sunday",
+    "start_time": "16:00:00",
+    "end_time": null,
+    "venue_name": "The Laugh Tour Comedy Club",
+    "borough": "jersey city",
+    "neighborhood": null,
+    "address": {
+      "street_name": "555 Washington Blvd",
+      "unit_number": 0,
+      "city": "Jersey City",
+      "state": "NJ",
+      "zipcode": "07310",
+      "country": "USA",
+      "latitude": "40.726904",
+      "longitude": "-74.034961"
+    },
+    "venue_type": "Comedy Club",
+    "cost": null,
+    "stage_time": null,
+    "schedule": null,
+    "signup_instructions": null,
+    "host": "Lauren Rosenberg",
+    "host_email": null,
+    "host_instagram": null,
+    "instagram": null,
+    "website": "https://www.thelaughtour.com",
+    "email": null,
+    "phone": null,
+    "notes": null,
+    "confirmed": "Host-submitted (Lauren Rosenberg) 2026-12-03; day/time/venue confirmed, other details unverified (pending Neon sync)",
+    "other_rules": null
   }
 ]
