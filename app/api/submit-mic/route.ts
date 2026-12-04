@@ -142,6 +142,7 @@ export async function POST(request: NextRequest) {
         },
       });
 
+      console.log(`[neon] write submit-mic ok at=${new Date().toISOString()}`);
       return NextResponse.json({ success: true });
     } catch (dbError) {
       // Neon unavailable (quota lockout / outage). Don't 500 at the submitter;

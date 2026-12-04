@@ -17,6 +17,9 @@ export async function GET(request: NextRequest) {
   }
 
   revalidateTag(MICS_CACHE_TAG);
+  // Confirms the daily scheduled invalidation actually fired. The next public
+  // read after this is the expected once-a-day catalog/clubs wake.
+  console.log(`[neon] cron refresh-mics invalidated ${MICS_CACHE_TAG} at=${new Date().toISOString()}`);
   return NextResponse.json({
     revalidated: true,
     tag: MICS_CACHE_TAG,
