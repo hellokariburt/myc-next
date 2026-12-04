@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
         data: { mic_id: micId, mic_name: micName, reason, details },
       });
 
+      console.log(`[neon] write report-mic ok at=${new Date().toISOString()}`);
       return NextResponse.json({ success: true });
     } catch (dbError) {
       // Neon unavailable (quota lockout / outage). Don't 500 at the user — that

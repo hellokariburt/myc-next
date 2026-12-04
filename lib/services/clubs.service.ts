@@ -119,12 +119,22 @@ export function clubArtDirectory(): { name: string; image: string }[] {
 
 const getClubRows = unstable_cache(
   async () => {
-    const rows = await prisma.clubs.findMany({
-      where: { NOT: { confirmed: { startsWith: 'Stale' } } },
-      orderBy: [{ borough: 'asc' }, { name: 'asc' }],
-    });
-    // Prisma IDs are BigInts; cached values must be JSON-safe.
-    return rows.map((c) => ({ ...c, id: String(c.id) }));
+    // Runs only on a cache miss — one real Neon read per line logged here, same
+    // as getMicCatalog. Shares the MICS_CACHE_TAG, so it is invalidated in step
+    // with the mic catalog.
+    try {
+      const rows = await prisma.clubs.findMany({
+        where: { NOT: { confirmed: { startsWith: 'Stale' } } },
+        orderBy: [{ borough: 'asc' }, { name: 'asc' }],
+      });
+      console.log(`[neon] read-miss clubs count=${rows.length} at=${new Date().toISOString()}`);
+      // Prisma IDs are BigInts; cached values must be JSON-safe.
+      return rows.map((c) => ({ ...c, id: String(c.id) }));
+    } catch (err) {
+      // Rethrow so getClubs() falls back to the committed seed (clubsFromSeed).
+      console.error(`[neon] read-error clubs at=${new Date().toISOString()}:`, err);
+      throw err;
+    }
   },
   ['public-clubs-v1'],
   { revalidate: 86400, tags: [MICS_CACHE_TAG] }
