@@ -1,6 +1,5 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
-import { getMicCatalog } from './micCatalog';
 import { MicQueryParams, ALL_BOROUGHS, ALL_DAYS } from '../types/api';
 import { clubArtDirectory, venueMatchesClub } from './clubs.service';
 import { nameSlug } from '../utils/nameSlug';
@@ -76,12 +75,10 @@ const seededBoroughCounts = (): Record<string, number> =>
   Object.fromEntries(ALL_BOROUGHS.map((b) => [b, 0]));
 
 async function getBoroughCounts(): Promise<Record<string, number>> {
-  let mics: MicListItem[];
-  try {
-    mics = await getMicCatalog();
-  } catch {
-    mics = allMics();
-  }
+  // Served from the in-memory snapshot, never Neon: borough chips render on every
+  // listing view, so a DB read here was a per-pageview compute wake. The snapshot
+  // is rebuilt at deploy time (scripts/build-mics-snapshot.mts).
+  const mics = allMics();
   const counts = seededBoroughCounts();
   for (const m of mics) {
     if (m.active && m.borough) counts[m.borough] = (counts[m.borough] ?? 0) + 1;
@@ -142,31 +139,12 @@ function filteredSortedMics(params: MicQueryParams, mics: MicListItem[]): MicLis
 }
 
 async function publicMics(): Promise<MicListItem[]> {
-  try {
-    // Preserve the list API shape; host/signup details belong on detail pages.
-    return (await getMicCatalog()).map((m) => ({
-      id: m.id,
-      active: m.active,
-      borough: m.borough,
-      confirmed: m.confirmed,
-      day: m.day,
-      name: m.name,
-      start_time: m.start_time,
-      end_time: m.end_time,
-      instagram: m.instagram,
-      website: m.website,
-      email_address: m.email_address,
-      venue_type: m.venue_type,
-      stage_time: m.stage_time,
-      other_rules: m.other_rules,
-      mic_address: m.mic_address,
-      mic_cost: m.mic_cost,
-      mic_occurrence: m.mic_occurrence,
-    }));
-  } catch {
-    // Cache only successful DB reads, so an outage cannot cache the fallback.
-    return allMics();
-  }
+  // Snapshot-primary: the public listing/search surface reads the in-memory
+  // snapshot, never Neon. Crawlers walk every borough/day/search permutation, so
+  // a DB read on this path kept the compute awake a large fraction of the day
+  // (see neon-compute-hours diagnosis). allMics() already returns the MicListItem
+  // shape the components consume, and is refreshed at deploy time.
+  return allMics();
 }
 
 const getMics = async (params: MicQueryParams) => {
@@ -199,14 +177,15 @@ export async function getMicPinsCached(params: MicQueryParams): Promise<MicListR
 export const getBoroughCountsCached = getBoroughCounts;
 
 const getMic = async (id: bigint) => {
-  let mic;
-  try {
-    // Missing IDs share the same catalog cache as real IDs. Crawled old URLs
-    // therefore cannot wake Neon with an uncached findUnique query.
-    mic = (await getMicCatalog()).find((m) => String(m.id) === String(id)) ?? null;
-  } catch {
-    mic = snapshotMicById(id);
-  }
+  // Snapshot-primary: read the single mic from the in-memory snapshot, never
+  // Neon. Detail pages are the dominant crawl target, and getMic is called 2–3×
+  // per render (generateMetadata, the page body, and the OG image), so a DB read
+  // here was the biggest single compute-wake source. A miss (including stale
+  // comediq 900k IDs that no longer exist) returns null without touching Neon;
+  // the caller then runs resolveLegacyMicPath (also snapshot-backed) to 301 to
+  // the live URL. The snapshot includes inactive rows, so the detail page's
+  // taken-down handling still works.
+  const mic = snapshotMicById(id);
   if (!mic) return null;
   return { ...mic, venue_image: await venueImageFor(mic.mic_address?.venue) };
 };

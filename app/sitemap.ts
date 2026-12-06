@@ -1,9 +1,7 @@
 import { MetadataRoute } from 'next';
-import { getMicCatalog } from '@/lib/services/micCatalog';
 import { getClubs } from '@/lib/services/clubs.service';
 import { buildMicUrl } from '@/lib/utils/micUrl';
 import { allMics } from '@/lib/data/micsSnapshot';
-import clubsSeed from '@/prisma/clubs-seed-data.json';
 
 const boroughs = ['manhattan', 'brooklyn', 'queens', 'bronx', 'staten-island'];
 const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -15,41 +13,22 @@ const clubUrl = (name: string) =>
     .replace(/^-+|-+$/g, '')}`;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let micPages: MetadataRoute.Sitemap;
-  let clubPages: MetadataRoute.Sitemap;
-
-  try {
-    const mics = (await getMicCatalog()).filter((m) => m.active);
-    micPages = mics.map((mic) => ({
-      url: buildMicUrl(mic),
+  // Built from the in-memory snapshot + club seed, never Neon — the sitemap is
+  // crawled routinely and a DB read here was a recurring compute wake. Records
+  // without a recovered id (id 0) are skipped rather than emit /mics/0-...
+  const micPages: MetadataRoute.Sitemap = allMics()
+    .filter((m) => m.id)
+    .map((m) => ({
+      url: buildMicUrl(m),
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     }));
 
-    const clubs = await getClubs();
-    clubPages = clubs.map((c) => ({
-      url: clubUrl(c.name),
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-    }));
-  } catch {
-    // DB unavailable — build the URL set from the snapshot + club seed. Records
-    // without a recovered id (id 0) are skipped rather than emit /mics/0-...
-    micPages = allMics()
-      .filter((m) => m.id)
-      .map((m) => ({
-        url: buildMicUrl(m),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      }));
-    clubPages = (clubsSeed as { name: string; confirmed: string | null }[])
-      .filter((c) => !(c.confirmed || '').toLowerCase().startsWith('stale'))
-      .map((c) => ({
-        url: clubUrl(c.name),
-        changeFrequency: 'monthly' as const,
-        priority: 0.6,
-      }));
-  }
+  const clubPages: MetadataRoute.Sitemap = (await getClubs()).map((c) => ({
+    url: clubUrl(c.name),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  }));
 
   const boroughPages = boroughs.map((b) => ({
     url: `https://findopenmyc.com/mics/${b}`,
