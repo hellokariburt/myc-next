@@ -90,7 +90,9 @@ it('serves listings, pins, counts and details from the snapshot, never the DB', 
   expect(pins.mics[0].mic_address).toMatchObject({ latitude: '40.7', longitude: '-73.9' });
 
   expect(await getBoroughCounts()).toMatchObject({ manhattan: 1, brooklyn: 0 });
-  expect(await getMic(BigInt(7))).toMatchObject({ signup_instructions: { instructions: 'Sign up at the door' } });
+  expect(await getMic(BigInt(7))).toMatchObject({
+    signup_instructions: { instructions: 'Sign up at the door' },
+  });
   // A missing ID (e.g. a stale crawled URL) returns null without a DB query.
   expect(await getMic(BigInt(999999))).toBeNull();
 
