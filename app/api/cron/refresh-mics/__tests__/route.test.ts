@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { revalidateTag } from 'next/cache';
+import { triggerSnapshotRebuild } from '@/lib/services/triggerRebuild';
 import { GET } from '../route';
 
 jest.mock('next/server', () => ({
@@ -13,8 +13,10 @@ jest.mock('next/server', () => ({
 const request = (authorization: string | null = null) =>
   ({ headers: { get: () => authorization } }) as unknown as NextRequest;
 
-jest.mock('next/cache', () => ({ revalidateTag: jest.fn() }));
-jest.mock('@/lib/services/mics.service', () => ({ MICS_CACHE_TAG: 'mics' }));
+jest.mock('@/lib/services/triggerRebuild', () => ({
+  triggerSnapshotRebuild: jest.fn().mockResolvedValue(true),
+}));
+const mockTrigger = triggerSnapshotRebuild as jest.MockedFunction<typeof triggerSnapshotRebuild>;
 
 const originalSecret = process.env.CRON_SECRET;
 beforeEach(() => jest.clearAllMocks());
@@ -23,23 +25,24 @@ afterEach(() => {
   else process.env.CRON_SECRET = originalSecret;
 });
 
-it('rejects cache invalidation when no cron secret is configured', async () => {
+it('rejects the refresh when no cron secret is configured', async () => {
   delete process.env.CRON_SECRET;
   const result = await GET(request());
   expect(result.status).toBe(401);
-  expect(revalidateTag).not.toHaveBeenCalled();
+  expect(mockTrigger).not.toHaveBeenCalled();
 });
 
 it('rejects an incorrect bearer token', async () => {
   process.env.CRON_SECRET = 'test-secret';
   const result = await GET(request('Bearer wrong'));
   expect(result.status).toBe(401);
-  expect(revalidateTag).not.toHaveBeenCalled();
+  expect(mockTrigger).not.toHaveBeenCalled();
 });
 
-it('invalidates the shared catalogs for an authenticated cron', async () => {
+it('triggers a rebuild for an authenticated cron', async () => {
   process.env.CRON_SECRET = 'test-secret';
   const result = await GET(request('Bearer test-secret'));
   expect(result.status).toBe(200);
-  expect(revalidateTag).toHaveBeenCalledWith('mics');
+  expect(mockTrigger).toHaveBeenCalledWith('daily-cron');
+  expect(await result.json()).toMatchObject({ triggered: true });
 });
