@@ -1,20 +1,20 @@
 'use server';
 
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { isAdmin } from '@/lib/auth/admin';
 import { approveSubmission } from '@/lib/services/approveSubmission';
-import { MICS_CACHE_TAG } from '@/lib/services/mics.service';
+import { triggerSnapshotRebuild } from '@/lib/services/triggerRebuild';
 
 export async function approveSubmissionAction(formData: FormData) {
   if (!isAdmin()) return;
   const id = String(formData.get('id') || '');
   if (!id) return;
   await approveSubmission(BigInt(id));
-  // The approved mic is now live; drop the cached /mics + /api/mics data-cache
-  // payloads so it shows up without waiting out the TTL. Note the /api/mics HTTP
-  // response can still be served from the CDN for its s-maxage window (~5m).
-  revalidateTag(MICS_CACHE_TAG);
+  // Public pages read the baked snapshot, not Neon, so the approved mic surfaces
+  // only after a rebuild. Kick a deploy to regenerate the snapshot with it.
+  // (No-op until VERCEL_DEPLOY_HOOK_URL is set — see triggerRebuild.)
+  await triggerSnapshotRebuild('submission-approved');
   revalidatePath('/admin/submissions');
 }
 

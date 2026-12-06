@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
-import { MICS_CACHE_TAG } from '@/lib/services/mics.service';
+import { triggerSnapshotRebuild } from '@/lib/services/triggerRebuild';
 
 /**
- * Invalidate the shared public catalogs once daily for direct DB edits.
- * Admin approvals also invalidate MICS_CACHE_TAG immediately.
- * Only an authenticated cron may invalidate caches: a public refresh endpoint
- * would let callers continually force database reads and defeat scale-to-zero.
+ * Daily snapshot refresh. Public pages read the baked mic snapshot (regenerated
+ * from Neon at build time), so out-of-band DB edits — anything not made through
+ * an admin action that already triggers a rebuild — need a deploy to surface.
+ * This cron kicks one daily deploy so the snapshot never drifts more than a day
+ * behind the DB.
+ *
+ * Only an authenticated cron may trigger it: an open endpoint would let callers
+ * spam deploys. No-op until VERCEL_DEPLOY_HOOK_URL is set (see triggerRebuild).
  */
 export const dynamic = 'force-dynamic';
 
@@ -16,15 +19,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  revalidateTag(MICS_CACHE_TAG);
-  // Confirms the daily scheduled invalidation actually fired. The next public
-  // read after this is the expected once-a-day catalog/clubs wake.
-  console.log(
-    `[neon] cron refresh-mics invalidated ${MICS_CACHE_TAG} at=${new Date().toISOString()}`
-  );
-  return NextResponse.json({
-    revalidated: true,
-    tag: MICS_CACHE_TAG,
-    at: new Date().toISOString(),
-  });
+  const triggered = await triggerSnapshotRebuild('daily-cron');
+  return NextResponse.json({ triggered, at: new Date().toISOString() });
 }

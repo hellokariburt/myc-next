@@ -12,10 +12,6 @@ import { MicDetail } from '../../types/mic';
 // Public reads are snapshot-primary: the listing/search/detail surface reads the
 // in-memory snapshot and never wakes Neon (see neon-compute-hours diagnosis).
 // These tests pin that contract — the DB mock must never be called on a read.
-jest.mock('next/cache', () => ({
-  unstable_cache: (fn: () => Promise<unknown>) => fn,
-  revalidateTag: jest.fn(),
-}));
 jest.mock('../../prisma', () => ({
   __esModule: true,
   default: { mics: { findMany: jest.fn() } },

@@ -9,8 +9,6 @@ import { MicListItem, MicListResponse } from '../types/mic';
 import { buildMicSlug, buildMicPath, type MicUrlSource } from '../utils/micUrl';
 import { MAP_PIN_CAP } from '../constants/pagination';
 
-export { MICS_CACHE_TAG } from './micCatalog';
-
 // venue -> image lookup: club directory art first, then venue's own art
 // (public/venue-art/<venue-slug>.<ext>); cached per lambda instance
 let clubArtCache: { name: string; image: string }[] | null = null;
