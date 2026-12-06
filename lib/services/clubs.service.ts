@@ -1,9 +1,6 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
-import { unstable_cache } from 'next/cache';
-import { getMicCatalog, MICS_CACHE_TAG } from './micCatalog';
 import { showSlug } from './shows.service';
-import prisma from '../prisma';
 import clubsSeed from '../../prisma/clubs-seed-data.json';
 import { allMics } from '../data/micsSnapshot';
 
@@ -56,15 +53,11 @@ export function venueMatchesClub(venue: string | null | undefined, clubName: str
   return v.includes(c) || c.includes(v);
 }
 
-// All mics whose venue matches a club name (for club detail pages)
+// All mics whose venue matches a club name (for club detail pages).
+// Snapshot-primary (never Neon): club pages are public crawl targets, so a DB
+// read here was a per-pageview compute wake. allMics() is already active-only.
 export async function getMicsAtClub(clubName: string) {
-  try {
-    const mics = await getMicCatalog();
-    return mics.filter((m) => m.active && venueMatchesClub(m.mic_address?.venue, clubName));
-  } catch {
-    // DB unavailable — match against the snapshot instead.
-    return allMics().filter((m) => venueMatchesClub(m.mic_address?.venue, clubName));
-  }
+  return allMics().filter((m) => venueMatchesClub(m.mic_address?.venue, clubName));
 }
 
 interface SeedClub {
@@ -81,8 +74,11 @@ interface SeedClub {
   confirmed: string | null;
 }
 
-// DB-free club directory from the committed seed + snapshot mic counts — the
-// getClubs fallback while Neon is locked.
+// DB-free club directory from the committed seed + snapshot mic counts. This is
+// the primary read path for the public club directory: the clubs seed is in sync
+// with the DB (41/41) and clubs are low-churn, so serving it here keeps club
+// pages off Neon. Edits to the clubs table surface after the seed JSON is updated
+// and redeployed (there is no runtime clubs read anymore).
 function clubsFromSeed(): ClubListItem[] {
   const mics = allMics();
   return (clubsSeed as SeedClub[])
@@ -117,55 +113,8 @@ export function clubArtDirectory(): { name: string; image: string }[] {
     .filter((c): c is { name: string; image: string } => Boolean(c.image));
 }
 
-const getClubRows = unstable_cache(
-  async () => {
-    // Runs only on a cache miss — one real Neon read per line logged here, same
-    // as getMicCatalog. Shares the MICS_CACHE_TAG, so it is invalidated in step
-    // with the mic catalog.
-    try {
-      const rows = await prisma.clubs.findMany({
-        where: { NOT: { confirmed: { startsWith: 'Stale' } } },
-        orderBy: [{ borough: 'asc' }, { name: 'asc' }],
-      });
-      console.log(`[neon] read-miss clubs count=${rows.length} at=${new Date().toISOString()}`);
-      // Prisma IDs are BigInts; cached values must be JSON-safe.
-      return rows.map((c) => ({ ...c, id: String(c.id) }));
-    } catch (err) {
-      // Rethrow so getClubs() falls back to the committed seed (clubsFromSeed).
-      console.error(`[neon] read-error clubs at=${new Date().toISOString()}:`, err);
-      throw err;
-    }
-  },
-  ['public-clubs-v1'],
-  { revalidate: 86400, tags: [MICS_CACHE_TAG] }
-);
-
+// Public club directory, served from the committed seed + snapshot mic counts.
+// Kept async so the (many) `await getClubs()` call sites don't change.
 export async function getClubs(): Promise<ClubListItem[]> {
-  let rows: Awaited<ReturnType<typeof getClubRows>>;
-  let mics: Awaited<ReturnType<typeof getMicCatalog>>;
-  try {
-    [rows, mics] = await Promise.all([getClubRows(), getMicCatalog()]);
-  } catch {
-    return clubsFromSeed();
-  }
-  const countsFor = (name: string) => ({
-    micCount: mics.filter((m) => m.active && venueMatchesClub(m.mic_address?.venue, name)).length,
-    showCount: 0, // shows section dormant
-  });
-
-  return rows.map((c) => ({
-    ...countsFor(c.name),
-    id: String(c.id),
-    name: c.name,
-    address: c.address,
-    zipcode: c.zipcode,
-    borough: c.borough,
-    neighborhood: c.neighborhood,
-    website: c.website,
-    instagram: c.instagram,
-    description: c.description,
-    latitude: c.latitude,
-    longitude: c.longitude,
-    image: findClubArt(c.name),
-  }));
+  return clubsFromSeed();
 }
