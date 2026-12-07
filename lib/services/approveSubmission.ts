@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { canonicalizeBorough } from '@/lib/utils/canonicalizeBorough';
 
 /**
  * Promotes a pending mic_submissions row into the live, normalized mic tables
@@ -88,7 +89,7 @@ export async function approveSubmission(id: bigint): Promise<ApproveResult> {
       data: {
         name: sub.name,
         day: sub.day,
-        borough: sub.borough,
+        borough: canonicalizeBorough(sub.borough) ?? sub.borough,
         start_time: toTime(sub.start_time),
         end_time: toTime(sub.end_time),
         confirmed: `Submission #${id.toString()}, approved ${today}`,

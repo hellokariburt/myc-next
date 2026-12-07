@@ -16,6 +16,7 @@ import { PrismaClient } from '@prisma/client';
 import { writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { canonicalizeBorough } from '../lib/utils/canonicalizeBorough';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -50,7 +51,7 @@ async function main() {
       start_time: toClock(m.start_time),
       end_time: toClock(m.end_time),
       venue_name: m.mic_address?.venue ?? null,
-      borough: m.borough,
+      borough: canonicalizeBorough(m.borough),
       neighborhood: m.mic_address?.neighborhood ?? null,
       address: {
         street_name: m.mic_address?.street_name ?? null,
