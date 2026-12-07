@@ -24,6 +24,7 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { canonicalizeBorough } from '../lib/utils/canonicalizeBorough';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APPLY = process.argv.includes('--apply');
@@ -204,7 +205,7 @@ async function runNewMics() {
         data: {
           name: n.name,
           day: n.day || null,
-          borough: n.borough,
+          borough: canonicalizeBorough(n.borough),
           start_time: toTime(n.start_time),
           end_time: toTime(n.end_time),
           confirmed: `Imported from comediq sheet ${today}`,
