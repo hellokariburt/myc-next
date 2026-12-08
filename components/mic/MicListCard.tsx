@@ -46,7 +46,11 @@ export default function MicListCard({
 
   // A handful of snapshot records have no recovered detail id (id 0); render
   // them as a non-clickable card rather than a link to /mics/0-... (a 404).
-  const baseClass = `flex bg-white border border-slate-200 border-l-[6px] ${getBoroughBorderColor(
+  // h-full lets the card fill its wrapper so the absolutely-pinned report flag
+  // anchors to the card's real bottom edge. In a multi-column grid
+  // (e.g. the homepage), grid items stretch to the tallest card in the row; without
+  // h-full a short card's wrapper stretches past the card and the flag floats below it.
+  const baseClass = `flex h-full bg-white border border-slate-200 border-l-[6px] ${getBoroughBorderColor(
     mic.borough || ''
   )} rounded-xl px-5 py-4 shadow-sm`;
 
