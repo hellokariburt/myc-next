@@ -1,4 +1,5 @@
 import { MicListItem, MicDetail } from '../types/mic';
+import { canonicalizeBorough } from '../utils/canonicalizeBorough';
 import snapshot from './mics-snapshot.json';
 
 /**
@@ -68,7 +69,10 @@ export function toMicListItem(r: SnapshotRecord): MicListItem {
   return {
     id: r.id ? Number(r.id) : 0,
     active: r.active !== false,
-    borough: r.borough,
+    // Normalize legacy mixed-case / spaced values ('Brooklyn', 'staten island')
+    // to the canonical slug the listing filter and counts match on, so no mic
+    // falls out of its borough. See canonicalizeBorough.
+    borough: canonicalizeBorough(r.borough),
     confirmed: r.confirmed,
     day: r.day,
     name: r.name,
