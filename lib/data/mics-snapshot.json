@@ -5941,7 +5941,7 @@
   },
   {
     "id": "1353",
-    "active": true,
+    "active": false,
     "name": "sick hat / mic 2",
     "day": "wednesday",
     "start_time": "20:00:00",
@@ -9867,7 +9867,7 @@
     "id": "1462",
     "active": true,
     "name": "Adhd comedy",
-    "day": "thursday",
+    "day": "tuesday",
     "start_time": "18:00:00",
     "end_time": "19:00:00",
     "venue_name": "Commune BK",
@@ -14983,7 +14983,7 @@
     "start_time": "20:00:00",
     "end_time": "21:30:00",
     "venue_name": "Mexican Mariachi Cantina",
-    "borough": "staten island",
+    "borough": "staten-island",
     "neighborhood": null,
     "address": {
       "street_name": "10 Minthorne St",
@@ -15631,7 +15631,7 @@
     "start_time": "19:30:00",
     "end_time": "21:00:00",
     "venue_name": "The Hop Shoppe",
-    "borough": "staten island",
+    "borough": "staten-island",
     "neighborhood": "Staten Island",
     "address": {
       "street_name": "372 Van Duzer St",
@@ -16963,7 +16963,7 @@
     "start_time": "16:00:00",
     "end_time": "17:30:00",
     "venue_name": "Flophouse",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "362 Grand St",
@@ -16999,7 +16999,7 @@
     "start_time": "17:00:00",
     "end_time": "18:30:00",
     "venue_name": "Rodeo Bar",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "220 Berry St",
@@ -17035,7 +17035,7 @@
     "start_time": "20:00:00",
     "end_time": "21:30:00",
     "venue_name": "Easy Lover",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "221 N 14th St",
@@ -17071,7 +17071,7 @@
     "start_time": "17:00:00",
     "end_time": "18:00:00",
     "venue_name": "Whiskey Cellar",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "77 E 7th St",
@@ -17107,7 +17107,7 @@
     "start_time": "18:00:00",
     "end_time": "19:30:00",
     "venue_name": "Rodeo",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "1134 President St",
@@ -17143,7 +17143,7 @@
     "start_time": "19:45:00",
     "end_time": "21:15:00",
     "venue_name": "The Cobra Club",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "6 Wyckoff Ave Brooklyn NY",
@@ -17179,7 +17179,7 @@
     "start_time": "20:00:00",
     "end_time": "21:30:00",
     "venue_name": "Area 140 First Bar",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "140 1st Ave New York NY",
@@ -17215,7 +17215,7 @@
     "start_time": "21:00:00",
     "end_time": "22:30:00",
     "venue_name": "Windjammer",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "5-52 Grandview Ave",
@@ -17251,7 +17251,7 @@
     "start_time": "21:00:00",
     "end_time": "22:30:00",
     "venue_name": "Secret Pour (Topical)",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "1114 Dekalb Ave",
@@ -17287,7 +17287,7 @@
     "start_time": "16:30:00",
     "end_time": "18:00:00",
     "venue_name": "The Throwback",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "710 Amsterdam Ave",
@@ -17323,7 +17323,7 @@
     "start_time": "18:30:00",
     "end_time": "20:00:00",
     "venue_name": "Flophouse",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "362 Grand St",
@@ -17359,7 +17359,7 @@
     "start_time": "19:30:00",
     "end_time": "21:00:00",
     "venue_name": "Hart Bar",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "538 Hart St",
@@ -17395,7 +17395,7 @@
     "start_time": "19:45:00",
     "end_time": "21:15:00",
     "venue_name": "The Corner Store",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "753 Nostrand Ave Brooklyn NY",
@@ -17431,7 +17431,7 @@
     "start_time": "20:00:00",
     "end_time": "21:30:00",
     "venue_name": "Somebody's Darling",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "1664 1st Ave",
@@ -17467,7 +17467,7 @@
     "start_time": "22:00:00",
     "end_time": "23:30:00",
     "venue_name": "Otto’s Shrunken Head",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "538 E 14th St New York NY",
@@ -17503,7 +17503,7 @@
     "start_time": "19:00:00",
     "end_time": "20:30:00",
     "venue_name": "Brooklyn Beso",
-    "borough": "Brooklyn",
+    "borough": "brooklyn",
     "neighborhood": null,
     "address": {
       "street_name": "370 Lewis Ave Brooklyn NY",
@@ -17539,7 +17539,7 @@
     "start_time": "20:00:00",
     "end_time": "21:30:00",
     "venue_name": "N&M's Pizza Bar",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "2048 Amsterdam Ave New York NY",
@@ -17575,7 +17575,7 @@
     "start_time": "20:00:00",
     "end_time": "21:30:00",
     "venue_name": "Cool Beans! Coffee House",
-    "borough": "Queens",
+    "borough": "queens",
     "neighborhood": null,
     "address": {
       "street_name": "50-20 39th Ave Queens NY",
@@ -17611,7 +17611,7 @@
     "start_time": "22:00:00",
     "end_time": "23:30:00",
     "venue_name": "",
-    "borough": "Queens",
+    "borough": "queens",
     "neighborhood": null,
     "address": {
       "street_name": "31-35 Steinway St",
@@ -17647,7 +17647,7 @@
     "start_time": "18:00:00",
     "end_time": "19:30:00",
     "venue_name": "Phoenix Bar",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "447 E 13th St New York NY",
@@ -17683,7 +17683,7 @@
     "start_time": "19:00:00",
     "end_time": "20:30:00",
     "venue_name": "Mood Ring (LGBTQ + Women)",
-    "borough": "Manhattan",
+    "borough": "manhattan",
     "neighborhood": null,
     "address": {
       "street_name": "101 Avenue A",
@@ -17719,7 +17719,7 @@
     "start_time": "22:00:00",
     "end_time": "23:30:00",
     "venue_name": "",
-    "borough": "Queens",
+    "borough": "queens",
     "neighborhood": null,
     "address": {
       "street_name": "31-35 Steinway St",
@@ -17781,6 +17781,42 @@
     "phone": null,
     "notes": null,
     "confirmed": "Imported from comediq sheet 2026-11-26",
+    "other_rules": null
+  },
+  {
+    "id": "1682",
+    "active": true,
+    "name": "DEI Outlaws Comedy",
+    "day": "monday",
+    "start_time": "20:00:00",
+    "end_time": null,
+    "venue_name": "Bodyshop Bar",
+    "borough": "brooklyn",
+    "neighborhood": "Crown Heights",
+    "address": {
+      "street_name": "698 Nostrand Avenue",
+      "unit_number": 0,
+      "city": null,
+      "state": null,
+      "zipcode": null,
+      "country": null,
+      "latitude": "40.6747900",
+      "longitude": "-73.9503039"
+    },
+    "venue_type": "Bar",
+    "cost": "1 Item Min to perform",
+    "stage_time": "5 minutes",
+    "schedule": "Every other Week",
+    "signup_instructions": "Sign up at the door",
+    "host": "Rocco",
+    "host_email": null,
+    "host_instagram": "@Rocco_lokko",
+    "instagram": "@DEIOutlawsComedy",
+    "website": null,
+    "email": null,
+    "phone": null,
+    "notes": "Comedy mic for trans, queer, femme, POC, and Immigrant comics",
+    "confirmed": "Submission #94, approved 12/15/2026",
     "other_rules": null
   }
 ]
