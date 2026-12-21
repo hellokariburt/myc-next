@@ -29,7 +29,7 @@ The snapshot edit is a bridge, not the source of truth. When Neon is reachable:
 ```sh
 npx tsx scripts/ingest-comediq.mts            # dry-run: review the plan vs live
 npx tsx scripts/ingest-comediq.mts --apply    # write time fixes + new mics to Neon
-npx tsx scripts/build-mics-snapshot.mts        # rebuild snapshot from the DB
+npx tsx scripts/build-mics-snapshot.ts        # rebuild snapshot from the DB
 ```
 
 The ingest is idempotent (new mics are deduped by name/venue + day; time fixes

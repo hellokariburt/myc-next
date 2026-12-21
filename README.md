@@ -80,7 +80,7 @@ applies. The job invalidates data, and the next public request fetches it.
 Rebuild the DB-down fallback snapshot after data changes:
 
 ```bash
-npx tsx scripts/build-mics-snapshot.mts   # writes lib/data/mics-snapshot.json
+npx tsx scripts/build-mics-snapshot.ts   # writes lib/data/mics-snapshot.json
 ```
 
 ## Project structure

@@ -75,7 +75,7 @@ const seededBoroughCounts = (): Record<string, number> =>
 async function getBoroughCounts(): Promise<Record<string, number>> {
   // Served from the in-memory snapshot, never Neon: borough chips render on every
   // listing view, so a DB read here was a per-pageview compute wake. The snapshot
-  // is rebuilt at deploy time (scripts/build-mics-snapshot.mts).
+  // is rebuilt at deploy time (scripts/build-mics-snapshot.ts).
   const mics = allMics();
   const counts = seededBoroughCounts();
   for (const m of mics) {

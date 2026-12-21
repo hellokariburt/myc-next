@@ -13,7 +13,7 @@ if [ -z "${VERCEL:-}" ]; then
   exit 0
 fi
 
-if npx tsx scripts/build-mics-snapshot.mts; then
+if npx tsx scripts/build-mics-snapshot.ts; then
   echo "[snapshot] rebuilt from Neon"
 else
   echo "[snapshot] rebuild failed — using committed snapshot"
