@@ -5,7 +5,7 @@ import snapshot from './mics-snapshot.json';
 /**
  * Read-side snapshot backing the mic listing/search surface as an automatic
  * fallback when Neon is unavailable (getMics/getMic try the DB first, then this;
- * see scripts/build-mics-snapshot.mts). Rebuild it with that script whenever the
+ * see scripts/build-mics-snapshot.ts). Rebuild it with that script whenever the
  * live data drifts, so the fallback stays faithful.
  *
  * The snapshot is a full dump of the live DB by id — coordinates, host records,

@@ -2,7 +2,7 @@
  * Trigger a fresh production deploy via a Vercel Deploy Hook.
  *
  * Public reads are served from the committed/baked mic snapshot, which is
- * regenerated from Neon at build time (scripts/build-mics-snapshot.mts, wired
+ * regenerated from Neon at build time (scripts/build-mics-snapshot.ts, wired
  * into `npm run build` on Vercel). So the way a write surfaces to visitors is a
  * rebuild: approving a submission and the daily refresh cron both call this to
  * kick a deploy, which rebuilds the snapshot with the new data.

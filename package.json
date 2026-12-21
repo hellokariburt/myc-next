@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && bash scripts/rebuild-snapshot.sh && next build",
-    "db:snapshot": "npx tsx scripts/build-mics-snapshot.mts",
+    "db:snapshot": "npx tsx scripts/build-mics-snapshot.ts",
     "analyze": "ANALYZE=true next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "typecheck": "tsc --noEmit",

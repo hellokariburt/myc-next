@@ -6,7 +6,7 @@
  * detail field — so the fallback keeps its map pins and detail pages stay
  * faithful. Re-run whenever the live data drifts:
  *
- *   npx tsx scripts/build-mics-snapshot.mts
+ *   npx tsx scripts/build-mics-snapshot.ts
  *
  * The record shape here MUST stay in sync with SnapshotRecord in
  * lib/data/micsSnapshot.ts (the reader that projects these back into MicListItem
@@ -14,11 +14,9 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { writeFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { join } from 'path';
 import { canonicalizeBorough } from '../lib/utils/canonicalizeBorough';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 
 const prisma = new PrismaClient();
