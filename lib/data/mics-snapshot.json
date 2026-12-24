@@ -17818,5 +17818,41 @@
     "notes": "Comedy mic for trans, queer, femme, POC, and Immigrant comics",
     "confirmed": "Submission #94, approved 12/15/2026",
     "other_rules": null
+  },
+  {
+    "id": "1683",
+    "active": true,
+    "name": "Tokyo Comedy Night Open Mic",
+    "day": "wednesday",
+    "start_time": "21:30:00",
+    "end_time": null,
+    "venue_name": "Tokyo Delic",
+    "borough": "manhattan",
+    "neighborhood": null,
+    "address": {
+      "street_name": "177 Lafayette St, New York, NY 10013",
+      "unit_number": 0,
+      "city": null,
+      "state": null,
+      "zipcode": null,
+      "country": null,
+      "latitude": "40.7201134",
+      "longitude": "-73.9988044"
+    },
+    "venue_type": null,
+    "cost": "No cover, one-drink minimum",
+    "stage_time": null,
+    "schedule": "Weekly on Wednesdays",
+    "signup_instructions": "Walk-in / in person sign-up at 9:00 PM",
+    "host": "Kansei Yasuda",
+    "host_email": null,
+    "host_instagram": "@kanseicomedy",
+    "instagram": null,
+    "website": null,
+    "email": null,
+    "phone": null,
+    "notes": "Weekly Wednesday open mic. Sign-up: 9:00 PM, walk-in / in person. Show starts 9:30 PM. No cover, one-drink minimum. Host: Kansei Yasuda (Instagram @kanseicomedy).",
+    "confirmed": "Submission #95, approved 12/23/2026",
+    "other_rules": null
   }
 ]
