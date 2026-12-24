@@ -33,6 +33,28 @@ function toTime(value: string | null): Date | null {
   return new Date(`1970-01-01T${hh}:${m[2]}:${m[3] ?? '00'}.000Z`);
 }
 
+/**
+ * Scrubs email addresses from free text before it becomes public. Submitters
+ * sometimes paste their contact email into `notes`, which renders on the public
+ * mic card — host_email is deliberately never copied, so notes shouldn't leak it
+ * either. The full submission (notes + submitter_email) stays intact in
+ * mic_submissions; only this public copy is scrubbed. Also tidies a now-dangling
+ * "Contact:"/"Email:" label and the surrounding punctuation/space it leaves.
+ */
+function stripEmails(text: string | null): string | null {
+  if (!text) return text;
+  const cleaned = text
+    .replace(
+      /\s*(?:[-–—,;]|\b(?:contact|e-?mail)\b\s*:?)?\s*[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+      ''
+    )
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,;])/g, '$1')
+    .replace(/([.,;])(?:\s*[.,;])+/g, '$1') // collapse punctuation left adjacent by a removal
+    .trim();
+  return cleaned.length > 0 ? cleaned : null;
+}
+
 export type ApproveResult = { micId: bigint; geocoded: boolean };
 
 export async function approveSubmission(id: bigint): Promise<ApproveResult> {
@@ -97,7 +119,7 @@ export async function approveSubmission(id: bigint): Promise<ApproveResult> {
         website: sub.website,
         venue_type: sub.venue_type,
         stage_time: sub.stage_time,
-        notes: sub.notes ? sub.notes.slice(0, 255) : null, // mics.notes is VarChar(255)
+        notes: stripEmails(sub.notes)?.slice(0, 255) ?? null, // public; VarChar(255), email-scrubbed
         address_id: address.address_id,
         cost_id: cost?.cost_id ?? null,
         signup_id: signup?.signup_id ?? null,
